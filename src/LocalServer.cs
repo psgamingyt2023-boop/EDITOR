@@ -33,7 +33,7 @@ public sealed class LocalServer : IDisposable
         {
             return null;
         }
-        var match = Regex.Match(File.ReadAllText(file), "'token'\s*=>\s*'([a-f0-9]{32,})'");
+        var match = Regex.Match(File.ReadAllText(file), @"'token'\s*=>\s*'([a-f0-9]{32,})'");
         return match.Success ? match.Groups[1].Value : null;
     }
 
