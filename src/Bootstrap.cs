@@ -50,6 +50,15 @@ public static class Bootstrap
     private static string PickFolder()
     {
         var beside = Path.Combine(AppContext.BaseDirectory, "Banasthali-Editor-Data");
+
+        // Opened straight from a zip, Windows runs the exe out of a temp folder
+        // that is thrown away when the window closes. His edits must not go
+        // there, so a temp location is treated as not writable for our purposes.
+        if (IsTempFolder(AppContext.BaseDirectory))
+        {
+            return LocalData();
+        }
+
         try
         {
             Directory.CreateDirectory(beside);
@@ -63,6 +72,18 @@ public static class Bootstrap
             // Not writable: use the per-user folder instead.
         }
 
+        return LocalData();
+    }
+
+    private static bool IsTempFolder(string folder)
+    {
+        var temp = Path.GetTempPath();
+        return !string.IsNullOrEmpty(temp) &&
+               folder.StartsWith(temp, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string LocalData()
+    {
         var local = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "BanasthaliEditor");
