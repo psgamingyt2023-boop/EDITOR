@@ -50,6 +50,17 @@ jobs:
           -p:EnableCompressionInSingleFile=true
           -o dist
 
+      - name: Bundle the PHP runtime into the app folder
+        shell: pwsh
+        run: |
+          if (Test-Path src/php/php.exe) {
+            New-Item -ItemType Directory -Force -Path dist/php | Out-Null
+            Copy-Item -Recurse -Force src/php/* dist/php/
+            Write-Host "bundled php files: $((Get-ChildItem -Recurse dist/php).Count)"
+          } else {
+            Write-Warning "no PHP runtime to bundle; local mode will be unavailable in this build"
+          }
+
       - name: Zip it
         shell: pwsh
         run: Compress-Archive -Path dist/* -DestinationPath BanasthaliEditor-win-x64.zip -Force
