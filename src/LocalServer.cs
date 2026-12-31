@@ -21,7 +21,9 @@ public sealed class LocalServer : IDisposable
     public string Url => $"http://127.0.0.1:{Port}";
 
     public static string PhpPath =>
-        Path.Combine(AppContext.BaseDirectory, "php", "php.exe");
+        File.Exists(Bootstrap.PhpPath)
+            ? Bootstrap.PhpPath
+            : Path.Combine(AppContext.BaseDirectory, "php", "php.exe");
 
     public static bool PhpAvailable => File.Exists(PhpPath);
 

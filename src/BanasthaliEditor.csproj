@@ -21,6 +21,12 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
 
+  <!-- The site and the PHP runtime travel inside the exe, so one file runs. -->
+  <ItemGroup>
+    <EmbeddedResource Include="payload\php.exe" />
+    <EmbeddedResource Include="payload\site.zip" />
+  </ItemGroup>
+
   <!-- The bundled PHP runtime (local mode). Added by the build workflow. -->
   <ItemGroup Condition="Exists('php')">
     <None Include="php\**\*" CopyToOutputDirectory="PreserveNewest" />

@@ -70,6 +70,28 @@ public sealed class EditorForm : Form
         Controls.Add(menu);
     }
 
+    /// <summary>
+    /// True when the failure is the one missing piece this app does not carry:
+    /// the WebView2 runtime. Matched by type name and message so the app builds
+    /// against any version of the WebView2 SDK.
+    /// </summary>
+    private static bool IsWebView2Missing(Exception error)
+    {
+        for (Exception? e = error; e is not null; e = e.InnerException)
+        {
+            if (e.GetType().Name.Contains("WebView2RuntimeNotFound", StringComparison.Ordinal))
+            {
+                return true;
+            }
+            if (e.Message.Contains("WebView2", StringComparison.OrdinalIgnoreCase) &&
+                e.Message.Contains("not", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static ToolStripMenuItem Item(string text, Action action)
     {
         var item = new ToolStripMenuItem(text);
@@ -92,6 +114,17 @@ public sealed class EditorForm : Form
 
     private async Task StartAsync()
     {
+        // A build that carries the site opens it with no questions: this is the
+        // double-click case, where the folder to edit is the one in the exe.
+        if (Bootstrap.Ready &&
+            (!_settings.IsPaired || !_settings.UseLocal ||
+             !string.Equals(_settings.LocalFolder, Bootstrap.SiteFolder, StringComparison.OrdinalIgnoreCase)))
+        {
+            _settings.UseLocal = true;
+            _settings.LocalFolder = Bootstrap.SiteFolder;
+            _settings.Save();
+        }
+
         if (!_settings.IsPaired)
         {
             if (!await Pair())
@@ -168,6 +201,18 @@ public sealed class EditorForm : Form
             _status.Text = "Loading the site…";
             _web.Source = new Uri(_baseUrl + "/?edit=1");
             Text = "Banasthali editor · " + (_settings.UseLocal ? "this PC" : new Uri(_baseUrl).Host);
+        }
+        catch (Exception ex) when (IsWebView2Missing(ex))
+        {
+            // The one component this app does not carry. Say what it is, how to
+            // fix it, and where to get it, in plain words.
+            _status.Text = "Microsoft Edge WebView2 is missing.";
+            MessageBox.Show(this,
+                "This PC is missing Microsoft Edge WebView2, the part of Windows the editor draws its window with.\n\n" +
+                "Install it once from Microsoft, free, then open BanasthaliEditor again:\n" +
+                "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+                "Banasthali editor", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Close();
         }
         catch (Exception ex)
         {

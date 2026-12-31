@@ -16,7 +16,9 @@ public sealed class AppSettings
     public bool Maximised { get; set; }
 
     private static string Folder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BanasthaliEditor");
+        !string.IsNullOrEmpty(Bootstrap.DataFolder)
+            ? Bootstrap.DataFolder
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BanasthaliEditor");
 
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
