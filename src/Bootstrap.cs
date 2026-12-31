@@ -17,8 +17,14 @@ namespace BanasthaliEditor;
 public static class Bootstrap
 {
     public static string DataFolder { get; private set; } = "";
-    public static string SiteFolder => Path.Combine(DataFolder, "site");
-    public static string PhpPath => Path.Combine(DataFolder, "php", "php.exe");
+
+    /// <summary>
+    /// The folder the editor opens. When the exe sits next to a site folder,
+    /// that is the one it uses, so what he edits and publishes is the same site
+    /// the START-HERE page opens. Only a lone exe unpacks its own copy.
+    /// </summary>
+    public static string SiteFolder { get; private set; } = "";
+    public static string PhpPath { get; private set; } = "";
     public static bool Ready { get; private set; }
 
     public static void Prepare()
@@ -27,6 +33,23 @@ public static class Bootstrap
         {
             DataFolder = PickFolder();
             Directory.CreateDirectory(DataFolder);
+
+            var beside = AppContext.BaseDirectory;
+            var besideSite = Path.Combine(beside, "site");
+            var besidePhp = Path.Combine(beside, "php", "php.exe");
+
+            // A site folder next to the exe wins: one site, one set of edits, and
+            // the START-HERE page opens exactly what he changed.
+            if (!IsTempFolder(beside) && File.Exists(Path.Combine(besideSite, "index.php")))
+            {
+                SiteFolder = besideSite;
+            }
+            else
+            {
+                SiteFolder = Path.Combine(DataFolder, "site");
+            }
+
+            PhpPath = File.Exists(besidePhp) ? besidePhp : Path.Combine(DataFolder, "php", "php.exe");
 
             ExtractFile("php.exe", PhpPath);
 
