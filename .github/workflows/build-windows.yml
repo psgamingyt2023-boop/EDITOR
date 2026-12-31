@@ -1,0 +1,61 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The PHP runtime that ships inside the app, so local mode needs nothing
+      # installed on the laptop. If this download fails the app still builds and
+      # still edits a site over the network; only "open a folder on this PC"
+      # goes away, and the app says so.
+      - name: Fetch PHP for Windows
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $url = "https://dl.static-php.dev/static-php-cli/windows/spc-max/php-8.3.30-cli-win.zip"
+          New-Item -ItemType Directory -Force -Path src/php | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile php.zip
+          Expand-Archive php.zip -DestinationPath src/php -Force
+          src/php/php.exe -v
+          $mods = & src/php/php.exe -m
+          foreach ($m in @('gd','fileinfo','json','mbstring')) {
+            if ($mods -match "(?m)^$m$") { Write-Host "php module ok: $m" }
+            else { Write-Warning "php module missing: $m" }
+          }
+
+      - name: Restore
+        run: dotnet restore src/BanasthaliEditor.csproj
+
+      - name: Publish
+        run: >
+          dotnet publish src/BanasthaliEditor.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o dist
+
+      - name: Zip it
+        shell: pwsh
+        run: Compress-Archive -Path dist/* -DestinationPath BanasthaliEditor-win-x64.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BanasthaliEditor-win-x64
+          path: BanasthaliEditor-win-x64.zip
+          retention-days: 30
